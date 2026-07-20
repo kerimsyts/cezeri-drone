@@ -1,15 +1,13 @@
-import time # Kodun içinde bekletme (uyutma) yapmak için kullanıyoruz.
+import time # Kodun içinde bekletme yapmak için kullanıyoruz.
 from pymavlink import mavutil # Drone'un anladığı dil olan MAVLink paketlerini oluşturmamızı sağlar.
-import paho.mqtt.client as mqtt # Arayüzümüzle internet üzerinden haberleşmek için MQTT postacımız.
+import paho.mqtt.client as mqtt # Arayüzümüzle internet üzerinden haberleşmek için MQTT .
 
 # MQTT
 MQTT_BROKER = "broker.hivemq.com" # Mesajların toplandığı ve dağıtıldığı ana sunucu (broker).
 MQTT_PORT = 1883 # MQTT iletişiminin dünya standartlarındaki varsayılan port numarası.
 MQTT_TOPIC = "cezeri/drone/komut" # Arayüzün mesaj gönderdiği ve bizim dinlediğimiz özel iletişim kanalı.
 
-# Gerçek donanım seri port adresi (Bağlantı şekline göre değişebilir)
-# USB ile bağlıysa genelde '/dev/ttyACM0' olur.
-# Pinler (UART) ile bağlıysa '/dev/ttyS0' veya '/dev/serial0' olabilir.
+# Raspberry Pi ve Cube Orange arasindaki fiziksel USB baglanti portu.
 REAL_CONNECTION_STRING = '/dev/ttyACM0' 
 BAUD_RATE = 57600 # ArduPilot'un varsayılan telemetri haberleşme hızı
 
@@ -19,9 +17,9 @@ drone = mavutil.mavlink_connection(REAL_CONNECTION_STRING, baud=BAUD_RATE)
 
 # ArduPilot'tan gelecek Heartbeat sinyalini duyana kadar kodu burada bekletiyoruz.
 drone.wait_heartbeat()
-print("Drone baglantisi basarili. Heartbeat sinyali alindi.")
+print("Drone baglantisi basarili.")
 
-# --- KOMUT FONKSİYONLARI ---
+# KOMUT FONKSİYONLARI
 def set_mode(mode_name):
     # ArduPilot'taki isimleri (örn: GUIDED), sistemin anladığı ID numaralarına çeviriyoruz.
     mode_id = drone.mode_mapping()[mode_name]
@@ -34,8 +32,8 @@ def set_mode(mode_name):
     print(f"Ucus modu ayarlandi: {mode_name}")
 
 def arm_drone():
-    # Motorları aktif etmek (ARM) için uzun formatlı komut gönderiyoruz.
-    # Buradaki 2. parametre olan '1', ARM işlemini (pervaneleri döndürmeyi) temsil eder.
+    # Motorları ARM etmek için uzun formatlı komut gönderiyoruz.
+    # Buradaki 2. parametre olan '1', ARM işlemini temsil eder.
     drone.mav.command_long_send(
         drone.target_system, drone.target_component, #Hangi cihaza gideceği, hangi bileşene gideceği (ardupilota gider)
         mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM, #ArduPilot'a komutun konu başlığını (ARM,DİSARM) belirtir
@@ -44,8 +42,8 @@ def arm_drone():
     print("ARM komutu gonderiliyor...")
 
 def disarm_drone():
-    # Motorları kapatmak (DISARM) için ARM komutunun aynısını gönderiyoruz,
-    # fakat 2. parametreyi '0' yaparak sistemi pasif (motorlar durmuş) hale getiriyoruz.
+    # Motorları DISARM etmek için ARM komutunun aynısını gönderiyoruz,
+    # fakat 2. parametreyi '0' yaparak sistemi motorlar durmuş hale getiriyoruz.
     drone.mav.command_long_send(
         drone.target_system, drone.target_component, 
         mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM, 
@@ -53,7 +51,7 @@ def disarm_drone():
     )
     print("DISARM komutu gonderiliyor...")
 def force_disarm_drone():
-    # 2. Parametredeki 21196, ArduPilot'a her şeyi yoksay ve motorları durdur demesidir.
+    # 2. Parametredeki 21196, ArduPilot'a her şeyi yoksay ve motorları durdur demektir.
     drone.mav.command_long_send(
         drone.target_system, drone.target_component,
         mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM,
@@ -71,7 +69,6 @@ def takeoff_drone(altitude=10):
     print(f"TAKEOFF komutu gonderiliyor. Hedef irtifa: {altitude}m")
 
 def land_drone():
-    # Drone'u güvenli bir hızda olduğu yere indiren komut.
     drone.mav.command_long_send(
         drone.target_system, drone.target_component,
         mavutil.mavlink.MAV_CMD_NAV_LAND, #İniş komutu olduğunu belirtir
@@ -90,7 +87,7 @@ def move_drone(dist_x, dist_y, dist_z):
             int(0b0000111111111000), # Maske: Sadece konumu (x,y,z) dinle
             dist_x,                # X (m)
             dist_y,                # Y (m)
-            -dist_z,               # Z (m) - (Yukarı doğru hareket için eksi)
+            -dist_z,               # Z (m) (Yukarı doğru hareket için eksi)
             0, 0, 0,               # VX, VY, VZ (Hızlar - Maskeli)
             0, 0, 0,               # AFX, AFY, AFZ (İvmeler - Maskeli)
             0, 0                   # YAW, YAW_RATE (Dönüşler - Maskeli)
@@ -101,7 +98,7 @@ def move_drone(dist_x, dist_y, dist_z):
 
 # ACK DİNLEYİCİSİ
 def wait_command_ack(expected_cmd_id, timeout=2):
-    # ArduPilot'tan gelecek COMMAND_ACK mesajını havada arıyoruz. 
+    # ArduPilot'tan gelecek COMMAND_ACK mesajını arıyoruz. 
     # Sadece gönderdiğimiz emrin ID'sine sahip olan cevabı (condition) yakalıyoruz.
     msg = drone.recv_match(type='COMMAND_ACK', condition=f'COMMAND_ACK.command=={expected_cmd_id}', blocking=True, timeout=timeout)
     
@@ -134,31 +131,29 @@ def on_message(client, userdata, msg):
     command = msg.payload.decode('utf-8').strip()
     print(f"Alinan MQTT Komutu: {command}")
     
-    # Gelen komuta göre bir santral gibi doğru fonksiyonu çağırıyoruz.
+    # Gelen komuta göre doğru fonksiyonu çağırıyoruz.
     if command == "ARM":
         set_mode("GUIDED") # Önce dışarıdan kontrole izin veren GUIDED moduna geçiyoruz.
         # Modun ArduPilot tarafından tamamen işlenip onaylanması için motorları açmadan önce 1 saniye bekliyoruz.
         time.sleep(1) 
         
-        # KUTUYU TEMİZLEME (FLUSH) İŞLEMİ
-        # Yeni emri vermeden hemen önce, kutudaki eski onayları (varsa) çöpe atıyoruz
+        # Yeni emri vermeden hemen önce, kutudaki eski onayları (varsa) atıyoruz
         while drone.recv_match(type='COMMAND_ACK', blocking=False):
             pass
             
         arm_drone()
         
-        # GERÇEK DURUM KONTROLÜ (ARM ID: 400)
+        # Sonuç Kontrolü (ARM ID: 400)
         sonuc = wait_command_ack(400)
         print(f"ARM Komutu Sonucu: {sonuc}")
          
     elif command == "DISARM":
-        # KUTUYU TEMİZLEME (FLUSH) İŞLEMİ
         while drone.recv_match(type='COMMAND_ACK', blocking=False):
             pass
         
         disarm_drone()
         
-        # GERÇEK DURUM KONTROLÜ
+        # Sonuç Kontrolü
         # 400 sayısı MAV_CMD_COMPONENT_ARM_DISARM komutunun id'sidir.
         # ArduPilot'un vereceği yanıtı 2 saniye boyunca dinleyip sonucu öğreniyoruz.
         sonuc = wait_command_ack(400)
@@ -171,30 +166,24 @@ def on_message(client, userdata, msg):
             
         force_disarm_drone()
         
-        # Sonucu hızlıca kontrol ediyoruz (Yine 400 numaralı ARM/DISARM ID'si ile)
+        # Sonuç Kontrolü
         sonuc = wait_command_ack(400)
         print(f"FORCE DISARM Sonucu: {sonuc}")
 
     elif command == "TAKEOFF":
-        # KUTUYU TEMİZLEME (FLUSH) İŞLEMİ
         while drone.recv_match(type='COMMAND_ACK', blocking=False):
             pass
             
         takeoff_drone(10)  
-        
-        # GERÇEK DURUM KONTROLÜ (TAKEOFF ID: 22)
         # 22 sayısı MAV_CMD_NAV_TAKEOFF komutunun kimlik numarasıdır.
         sonuc = wait_command_ack(22)
         print(f"TAKEOFF Komutu Sonucu: {sonuc}")
         
     elif command == "LAND":
-        # KUTUYU TEMİZLEME (FLUSH) İŞLEMİ
         while drone.recv_match(type='COMMAND_ACK', blocking=False):
             pass
             
         land_drone() 
-        
-        # GERÇEK DURUM KONTROLÜ (LAND ID: 21)
         # 21 sayısı MAV_CMD_NAV_LAND komutunun kimlik numarasıdır.
         sonuc = wait_command_ack(21)
         print(f"LAND Komutu Sonucu: {sonuc}")
@@ -205,12 +194,11 @@ def on_message(client, userdata, msg):
             coords = command.split(":")[1] 
             x, y, z = map(float, coords.split(",")) #Gelen xyz değerlerini bitlere dönüştürür.
             
-            # KUTUYU TEMİZLEME
             while drone.recv_match(blocking=False):
                 pass
             
             
-            # İRTİFA (YÜKSEKLİK) SORGUSU
+            # İrtifa Sorgusu
             # ArduPilot'tan anlık konum mesajını (GLOBAL_POSITION_INT) isteme.
             konum_mesaji = drone.recv_match(type='GLOBAL_POSITION_INT', blocking=True, timeout=1)
             

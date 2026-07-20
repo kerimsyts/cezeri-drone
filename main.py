@@ -8,30 +8,27 @@ from PyQt6.QtWidgets import QApplication, QMainWindow, QPushButton, QVBoxLayout,
 
 class DroneControlGUI(QMainWindow): #DroneControlGUI adında bir şablon ve QMainWindows sayesinde hazır bir pencere oluşturuyoruz
     def __init__(self): #Object'i kullanıma hazır hale getirmek için class özelliklerini object'in kendisine aktarır. constructor
-        super().__init__() #Miras alınan üst sınıftan(super onu temsil eder) yani QMainWindow ile bir taslak pencere hazırla ve ben kendim buton ekleyeceğim.
+        super().__init__() #Miras alınan üst sınıftan(super onu temsil eder) yani QMainWindow ile bir taslak pencere hazırla.
         
         # 1. Pencerenin temel özellikleri
         self.setWindowTitle("Drone Kontrol Arayüzü")
         self.setGeometry(100, 100, 300, 450) #(ekranın solundan x kadar boşluk bırak, y ,genişlik,yükseklik)
         
-        # --- MQTT AYARLARI VE THREADING ---
+        # MQTT AYARLARI VE THREADING
         self.broker_address = "broker.hivemq.com" # Test için ücretsiz genel MQTT sunucusu
         self.topic = "cezeri/drone/komut" # Mesajlarımızı bırakacağımız özel başlık (Hangi odaya/kanala mesaj atacağımız)
         
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2) # Kendimize bir postacı nesnesi üretiyoruz. (Parantezin içi, terminalde latest API version uyarısı çıkmaması için)
-        self.client.connect(self.broker_address, 1883) # İstemciyi (postacıyı) broker'a (postaneye) bağlıyoruz. 1883 dünya standart portudur.
+        self.client.connect(self.broker_address, 1883) # İstemciyi broker'a  bağlıyoruz. 1883 dünya standart portudur.
         
         self.client.loop_start() # THREADING: MQTT dinleme/gönderme işini ana arayüzden ayırıp ayrı thread'de çalıştırır.Arayüzün donmasını engelleme işini tek başına yapar.
-        # ------------------------------------------------------
 
         # 2. Ana widget ve Layout (Düzen) oluşturma
         central_widget = QWidget() #central_widget adında boş bir kanvas(QWidget) oluştur
-        self.setCentralWidget(central_widget) #merkezine bu kanvası koydum. kanvasın üzerine butonlar koyulur.
+        self.setCentralWidget(central_widget) #merkezine bu kanvası koy. kanvasın üzerine butonlar koyulur.
         
-        # QVBoxLayout, butonlarımızı yukarıdan aşağıya (Vertical) düzenli bir şekilde dizer.
         layout = QVBoxLayout() 
         
-        # --------------------------------
 
         # 3. İstenen temel komut butonlarını oluşturma ve düzene ekleme
         self.btn_arm = QPushButton("ARM") #self. şeklinde butonu tanımladığımız için init fonksiyonunun içinde sıkışıp kalmaz. başka fonksiyonlarda da butona erişebileceğiz.
@@ -40,7 +37,7 @@ class DroneControlGUI(QMainWindow): #DroneControlGUI adında bir şablon ve QMai
         self.btn_takeoff = QPushButton("TAKEOFF")
         layout.addWidget(self.btn_takeoff)
         
-         # --- MESAFE GİRİŞ KUTUCUKLARI ---
+         # MESAFE GİRİŞ KUTUCUKLARI
         input_layout = QHBoxLayout() # X, Y, Z kutucuklarını yan yana koymak için
         
         self.input_x = QLineEdit("0") # Varsayılan değer 0
@@ -73,18 +70,17 @@ class DroneControlGUI(QMainWindow): #DroneControlGUI adında bir şablon ve QMai
         # 4. Hazırladığımız bu yukarıdan aşağı düzeni ana pencereye yerleştiriyoruz.
         central_widget.setLayout(layout) 
 
-        # --- BUTONLARI FONKSİYONLARA BAĞLAMA (Signals) ---
-        # .clicked.connect() komutu, butona tıklandığı an içinden fırlayan sinyali (olayı) bir kablo gibi alıp, aşağıda bizim yazdığımız fonksiyonlara bağlar.
+        # BUTONLARI FONKSİYONLARA BAĞLAMA 
+        # .clicked.connect() komutu, butona tıklandığı an içindeki sinyali alıp, aşağıda bizim yazdığımız fonksiyonlara bağlar.
         self.btn_arm.clicked.connect(self.send_arm)
         self.btn_takeoff.clicked.connect(self.send_takeoff)
         self.btn_move.clicked.connect(self.send_move)
         self.btn_land.clicked.connect(self.send_land)
         self.btn_disarm.clicked.connect(self.send_disarm)
         self.btn_force_disarm.clicked.connect(self.send_force_disarm)
-        # ---------------------------------------------------------------------
 
-    # --- MQTT MESAJ GÖNDERME (PUBLISH) METOTLARI ---
-    # Yukarıda butonlara bağladığımız bu metotlar (fonksiyonlar), butona basıldığı an çalışır.
+    # MQTT PUBLISH METOTLARI
+    # Yukarıda butonlara bağladığımız bu metotlar, butona basıldığı an çalışır.
     def send_arm(self):
         self.client.publish(self.topic, "ARM") # Postacıya, belirlediğimiz topic altına "ARM" mesajını yayınlamasını (publish) söylüyoruz.
         print("Sisteme gönderildi: ARM") # Butonun çalıştığını bizim de görebilmemiz için terminale bir not yazdırıyoruz.

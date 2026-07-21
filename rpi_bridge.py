@@ -83,7 +83,7 @@ def move_drone(dist_x, dist_y, dist_z):
             0,                     # time_boot_ms (0: önemsiz)
             drone.target_system,   # target_system
             drone.target_component,# target_component
-            mavutil.mavlink.MAV_FRAME_BODY_OFFSET_NED, # Referans: Gövde
+            mavutil.mavlink.MAV_FRAME_LOCAL_OFFSET_NED, # Referans: Gövde
             int(0b0000111111111000), # Maske: Sadece konumu (x,y,z) dinle
             dist_x,                # X (m)
             dist_y,                # Y (m)

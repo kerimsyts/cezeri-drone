@@ -1,4 +1,4 @@
-# Cezeri Drone Kontrol Projesi 🚁
+# İTÜ Cezeri Drone Kontrol Projesi 
 
 Bu proje, Windows tabanlı bir Yer Kontrol İstasyonu (GUI) ile Raspberry Pi ve Cube Orange donanımlı bir drone arasında MQTT protokolü üzerinden haberleşmeyi sağlayan kontrol ve telemetri sistemidir.
 

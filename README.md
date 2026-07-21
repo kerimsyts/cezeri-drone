@@ -11,6 +11,7 @@ Bu proje, Windows tabanlı bir Yer Kontrol İstasyonu (GUI) ile Raspberry Pi ve 
 Projeyi bilgisayarınıza veya Raspberry Pi'ye indirin ve dosya konumuna gidin:
 
    git clone [https://github.com/kerimsyts/cezeri-drone.git](https://github.com/kerimsyts/cezeri-drone.git)
+   
    cd cezeri-drone
    
    Gerekli Python kütüphanelerini yükleyin:

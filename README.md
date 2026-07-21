@@ -48,4 +48,4 @@ MOVE:X,Y,Z: Drone'a yönelim komutu verir (Örn: İleri, Sağa, Yukarı).
 
 Erişim İzni: Eğer rpi_bridge.py dosyasını çalıştırırken "Permission Denied" hatası alırsanız, Linux'un USB portunuza erişimine izin vermek için kodu çalıştırmadan önce şu komutu girin: sudo chmod a+rw /dev/ttyACM0
 
-Simülasyon Notu: Proje simülasyon (SITL) ortamında test edilecekse rpi_bridge.py dosyası içindeki bağlantı adresi /dev/ttyACM0 yerine udpin:127.0.0.1:14551 olarak güncellenmelidir.
+Simülasyon Notu: Proje simülasyon (SITL) ortamında test edilecekse rpi_bridge.py dosyası içindeki bağlantı adresi /dev/ttyACM0 yerine udpin:0.0.0.0:14550 olarak güncellenmelidir.
